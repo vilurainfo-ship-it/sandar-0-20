@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<title>0дөн 20га чейинки сандар</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--bg:#fff7e8;--card:#fff;--ink:#2b2350;--line:#d9c9a8;--dot:#e4572e;--ok:#177245}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1730;--card:#282247;--ink:#f3efff;--line:#574d80;--dot:#ff8a65;--ok:#7bd9a3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:12px;text-align:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin:3px;min-width:52px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--dot);font-weight:700}
+#view{background:var(--card);border-radius:16px;padding:12px;margin-top:10px}
+.big{font-size:4rem;font-weight:700;line-height:1.1}
+.ten{display:inline-grid;grid-template-columns:repeat(5,30px);gap:4px;margin:8px}
+.ten i{height:30px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center}
+.ten i.on::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--dot)}
+canvas{width:100%;max-width:400px;aspect-ratio:4/3;border:3px dashed var(--line);border-radius:12px;touch-action:none}
+.objs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:330px;margin:8px auto}.objs span{width:56px;font-size:2rem}.objs small{display:block;font-size:1rem}
+output{display:block;min-height:1.5em;font-weight:700;color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+<h1>0дөн 20га чейин</h1>
+<div id="tabs"></div>
+<div id="view"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const u=['нөл','бир','эки','үч','төрт','беш','алты','жети','сегиз','тогуз'];
+const word=n=>n<10?u[n]:n===20?'жыйырма':'он'+(n>10?' '+u[n-10]:'');
+const rnd=()=>Math.floor(Math.random()*21);
+const frames=n=>[0,10].map(s=>'<span class="ten">'+Array.from({length:10},(_,i)=>`<i class="${s+i<n?'on':''}"></i>`).join('')+'</span>').join('');
+function btn(box,text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=()=>fn(b);box.append(b)}
+let stars=0;
+function learn(){$('view').innerHTML='<p>Санды бас</p><div id="nums"></div><div id="show"></div>';
+const show=n=>$('show').innerHTML=`<div class="big">${n}</div><div>${word(n)}</div><p>${n===0?'Нөл: эч нерсе жок.':n>10?`10 жана дагы ${n-10}`:''}</p>${frames(n)}${objs(n,'🍎')}`;
+for(let n=0;n<=20;n++)btn($('nums'),n,()=>show(n));show(0)}
+function quiz(title,question,label){const n=rnd();let done=false;
+const set=new Set([n]);while(set.size<4)set.add(rnd());
+$('view').innerHTML=`<p>${title}</p>${question(n)}<div id="opts"></div><output id="msg" aria-live="polite">Жылдыздар: ${stars}</output>`;
+[...set].sort(()=>Math.random()-.5).forEach(v=>btn($('opts'),label(v),()=>{if(done)return;
+if(v!==n){$('msg').textContent='Дагы бир жолу санап көр.';return}
+done=true;stars++;$('msg').textContent=`Туура! Жылдыздар: ${stars}`;btn($('view'),'Кийинкиси',()=>quiz(title,question,label))}))}
+const count=()=>quiz('Канча тегерекче бар?',n=>frames(n),v=>v);
+const read=()=>quiz('Сөздү оку. Бул кайсы сан?',n=>`<div class="big">${word(n)}</div>`,v=>v);
+function write(){let n=0,down=false;
+$('view').innerHTML='<p>Санды сөөмөйүң менен үстүнөн жаз</p><canvas width="400" height="300"></canvas><div id="w"></div><div id="ctl"></div>';
+const c=$('view').querySelector('canvas'),g=c.getContext('2d'),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
+function reset(){g.clearRect(0,0,400,300);g.font='bold 220px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=css('--line');g.fillText(n,200,160);$('w').textContent=word(n)}
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*300/r.height]};
+c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...at(e))};
+c.onpointermove=e=>{if(!down)return;g.lineTo(...at(e));g.strokeStyle=css('--dot');g.lineWidth=14;g.lineCap='round';g.stroke()};
+c.onpointerup=c.onpointercancel=()=>down=false;
+btn($('ctl'),'Тазалоо',reset);btn($('ctl'),'Кийинки сан',()=>{n=(n+1)%21;reset()});reset()}
+const icons=['🍎','⭐','⚽','🍐','🎈'],pick=()=>icons[Math.floor(Math.random()*icons.length)];
+const objs=(n,ic,hide)=>'<div class="objs">'+Array.from({length:n},(_,i)=>`<span><small>${i+1===hide?'__':i+1}</small>${ic}</span>`).join('')+'</div>';
+function fill(){const n=2+Math.floor(Math.random()*19),h=1+Math.floor(Math.random()*n),ic=pick();let done=false;
+$('view').innerHTML=`<p>Үн чыгарып сана. Кайсы сан жетишпейт?</p>${objs(n,ic,h)}<div id="opts"></div><output id="msg"></output>`;
+const set=new Set([h]);while(set.size<3)set.add(1+Math.floor(Math.random()*20));
+[...set].sort((a,b)=>a-b).forEach(v=>btn($('opts'),v,()=>{if(done)return;if(v!==h){$('msg').textContent='Башынан дагы санап көр.';return}done=true;$('msg').textContent=`Туура: ${h}, ${word(h)}`;btn($('view'),'Кийинкиси',fill)}))}
+function flash(){const n=1+Math.floor(Math.random()*10);let done=false;
+$('view').innerHTML='<p>Санабай туруп айт: канча тегерекче?</p><div id="box">Даярсыңбы?</div><div id="opts"></div><output id="msg"></output>';
+const box=$('box');btn($('view'),'Көрсөт',b=>{b.disabled=true;box.innerHTML=frames(n).split('</span>')[0]+'</span>';setTimeout(()=>{box.textContent='?';b.disabled=false},1500)});
+for(let v=1;v<=10;v++)btn($('opts'),v,()=>{if(done)return;if(v!==n){$('msg').textContent='Дагы бир жолу кара.';return}done=true;$('msg').textContent='Туура!';box.innerHTML=frames(n);btn($('view'),'Кийинкиси',flash)})}
+function guess(){const t=[5,10,15,20][Math.floor(Math.random()*4)],n=Math.min(20,t-2+Math.floor(Math.random()*5)),ic=pick();
+$('view').innerHTML=`<p>Чамала: болжол менен канча?</p><div id="box" class="objs">${`<span>${ic}</span>`.repeat(n)}</div><div id="opts"></div><output id="msg"></output>`;
+[5,10,15,20].forEach(v=>btn($('opts'),v,()=>{$('box').innerHTML=objs(n,ic);$('msg').textContent=`Сен ${v} деп чамаладың. Санап текшер: ${n}.`+(v===t?' Жакшы чамаладың!':` ${t} жакыныраак эле.`);$('opts').innerHTML='';btn($('opts'),'Кийинкиси',guess)}))}
+[['Таанышуу',learn],['Саноо',count],['Толуктоо',fill],['Окуу',read],['Жазуу',write],['Бат көр',flash],['Чамалоо',guess]].forEach(([t,fn],i)=>btn($('tabs'),t,b=>{[...$('tabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn()}));
+$('tabs').firstChild.click();
+</script>
+</body>
+</html>
